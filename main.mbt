@@ -230,12 +230,16 @@ async fn main raise {
   let wayland_text = @fs.read_text(
     "vulkan/include/vulkan/vulkan_wayland.h",
   )
+  let android_text = @fs.read_text(
+    "vulkan/include/vulkan/vulkan_android.h",
+  )
   for f64 in header_flags64([header_text, xlib_text, win32_text, metal_text]) {
     types.flags64.push(f64)
   }
   let defined : @hashmap.HashMap[String, Unit] = @hashmap.HashMap([])
   for ht in [
     header_text, xlib_text, win32_text, metal_text, beta_text, xcb_text, wayland_text,
+    android_text,
   ] {
     for tn in header_defined_types(ht) {
       defined.set(tn, ())
@@ -271,6 +275,9 @@ async fn main raise {
   }
   for tn in header_defined_types(wayland_text) {
     platforms.set(tn, "VK_USE_PLATFORM_WAYLAND_KHR")
+  }
+  for tn in header_defined_types(android_text) {
+    platforms.set(tn, "VK_USE_PLATFORM_ANDROID_KHR")
   }
   // Callback typedefs -> typed FuncRef signatures, so structs holding a PFN
   // member (debug messengers, allocation callbacks) are generatable.

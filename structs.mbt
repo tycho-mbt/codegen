@@ -133,7 +133,7 @@ fn is_platform_base(base : String) -> Bool {
     "SECURITY_ATTRIBUTES" | "CAMetalLayer" | "IOSurfaceRef" | "MTLDevice_id" |
     "MTLCommandQueue_id" | "MTLBuffer_id" | "MTLTexture_id" | "MTLSharedEvent_id" |
     "xcb_connection_t" | "xcb_window_t" | "xcb_visualid_t" | "wl_display" |
-    "wl_surface" => true
+    "wl_surface" | "ANativeWindow" => true
     _ => false
   }
 }
@@ -615,7 +615,7 @@ pub fn emit_structs(
   c.write_string("// Generated struct accessors — DO NOT EDIT.\n")
   c.write_string("#define VK_NO_PROTOTYPES\n")
   c.write_string("#define VK_ENABLE_BETA_EXTENSIONS\n")
-  c.write_string("#if defined(_WIN32)\n#define WIN32_LEAN_AND_MEAN\n#define NOMINMAX\n#define VK_USE_PLATFORM_WIN32_KHR\n#include <windows.h>\n#elif defined(__APPLE__)\n#define VK_USE_PLATFORM_METAL_EXT\n#else\n// Xlib/XCB/Wayland are enabled only where their dev headers exist, so the same\n// tree builds cleanly on minimal/headless systems. vulkan.h pulls WSI headers.\n#if defined(__has_include)\n#if __has_include(<X11/Xlib.h>)\n#define VK_USE_PLATFORM_XLIB_KHR\n#endif\n#if __has_include(<xcb/xcb.h>)\n#define VK_USE_PLATFORM_XCB_KHR\n#endif\n#if __has_include(<wayland-client.h>)\n#define VK_USE_PLATFORM_WAYLAND_KHR\n#endif\n#else\n#define VK_USE_PLATFORM_XLIB_KHR\n#endif\n#endif\n")
+  c.write_string("#if defined(_WIN32)\n#define WIN32_LEAN_AND_MEAN\n#define NOMINMAX\n#define VK_USE_PLATFORM_WIN32_KHR\n#include <windows.h>\n#elif defined(__APPLE__)\n#define VK_USE_PLATFORM_METAL_EXT\n#elif defined(__ANDROID__)\n#define VK_USE_PLATFORM_ANDROID_KHR\n#else\n// Xlib/XCB/Wayland are enabled only where their dev headers exist, so the same\n// tree builds cleanly on minimal/headless systems. vulkan.h pulls WSI headers.\n#if defined(__has_include)\n#if __has_include(<X11/Xlib.h>)\n#define VK_USE_PLATFORM_XLIB_KHR\n#endif\n#if __has_include(<xcb/xcb.h>)\n#define VK_USE_PLATFORM_XCB_KHR\n#endif\n#if __has_include(<wayland-client.h>)\n#define VK_USE_PLATFORM_WAYLAND_KHR\n#endif\n#else\n#define VK_USE_PLATFORM_XLIB_KHR\n#endif\n#endif\n")
   c.write_string("#include \"include/vulkan/vulkan.h\"\n#include <stdlib.h>\n#include <string.h>\n#include <stdio.h>\n#ifdef _WIN32\n#include <malloc.h>\n#endif\n#include \"moonbit.h\"\n\n")
   c.write_string("#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L\n#define TYCHO_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)\n#else\n#define TYCHO_SA_JOIN2(a, b) a##b\n#define TYCHO_SA_JOIN(a, b) TYCHO_SA_JOIN2(a, b)\n#define TYCHO_STATIC_ASSERT(cond, msg) typedef char TYCHO_SA_JOIN(tycho_sa_, __LINE__)[(cond) ? 1 : -1]\n#endif\n\n")
   c.write_string("extern VkInstance tycho_vk_last_instance(void);\nextern void *tycho_vk_gpa(VkInstance inst, const char *name);\nextern void *tycho_vk_gdpa(VkDevice dev, const char *name);\n\n")
