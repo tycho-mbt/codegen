@@ -14,3 +14,7 @@ options(
 warnings = "-29"
 
 pkgtype(kind: "executable")
+
+// Offline generator: reads templates with core `fs`, which has no js backend.
+// It is not part of the runtime dependency graph (ADR-005 §4).
+supported_targets = "native"
