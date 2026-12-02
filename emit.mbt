@@ -213,7 +213,7 @@ pub fn emit_dispatch_stub(
   sb.write_string("#define VK_NO_PROTOTYPES\n")
   sb.write_string("#define VK_ENABLE_BETA_EXTENSIONS\n")
   sb.write_string("#if defined(_WIN32)\n#define WIN32_LEAN_AND_MEAN\n#define NOMINMAX\n#define VK_USE_PLATFORM_WIN32_KHR\n#include <windows.h>\n#else\n#include <dlfcn.h>\n#endif\n")
-  sb.write_string("#include <stdlib.h>\n")
+  sb.write_string("#include <stdlib.h>\n#include <string.h>\n")
   sb.write_string("#include \"include/vulkan/vulkan.h\"\n#include \"moonbit.h\"\n\n")
   sb.write_string("#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L\n#define TYCHO_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)\n#else\n#define TYCHO_SA_JOIN2(a, b) a##b\n#define TYCHO_SA_JOIN(a, b) TYCHO_SA_JOIN2(a, b)\n#define TYCHO_STATIC_ASSERT(cond, msg) typedef char TYCHO_SA_JOIN(tycho_sa_, __LINE__)[(cond) ? 1 : -1]\n#endif\n\n")
   sb.write_string(
@@ -273,8 +273,25 @@ pub fn emit_dispatch_stub(
     "  if (!g_tycho_gdpa) {\n" +
     "    g_tycho_gdpa = (PFN_vkGetDeviceProcAddr)g_tycho_gipa(VK_NULL_HANDLE, \"vkGetDeviceProcAddr\");\n" +
     "  }\n" +
-    "  if (g_tycho_gdpa && dev != VK_NULL_HANDLE) return (void *)g_tycho_gdpa(dev, name);\n" +
-    "  return (void *)g_tycho_gipa(g_tycho_last_inst, name);\n" +
+    "  void *fn = NULL;\n" +
+    "  if (g_tycho_gdpa && dev != VK_NULL_HANDLE) fn = (void *)g_tycho_gdpa(dev, name);\n" +
+    "  if (!fn) fn = (void *)g_tycho_gipa(g_tycho_last_inst, name);\n" +
+    "  // Vulkan 1.1/1.2 fallback: a 1.3-promoted core entry point may only exist under\n" +
+    "  // its KHR alias on older devices (vkCmdPipelineBarrier2 -> ...KHR, vkQueueSubmit2,\n" +
+    "  // vkCmdBeginRendering, ...). Retry with the suffix when the core name is NULL.\n" +
+    "  if (!fn && name) {\n" +
+    "    size_t n = strlen(name);\n" +
+    "    if (n < 3 || strcmp(name + n - 3, \"KHR\") != 0) {\n" +
+    "      char khr[128];\n" +
+    "      if (n + 4 < sizeof(khr)) {\n" +
+    "        memcpy(khr, name, n);\n" +
+    "        memcpy(khr + n, \"KHR\", 4);\n" +
+    "        if (g_tycho_gdpa && dev != VK_NULL_HANDLE) fn = (void *)g_tycho_gdpa(dev, khr);\n" +
+    "        if (!fn) fn = (void *)g_tycho_gipa(g_tycho_last_inst, khr);\n" +
+    "      }\n" +
+    "    }\n" +
+    "  }\n" +
+    "  return fn;\n" +
     "}\n\n" +
     "MOONBIT_FFI_EXPORT void *tycho_entry_vkGetInstanceProcAddr(VkInstance inst, const char *pName) {\n" +
     "  return tycho_vk_gpa(inst, pName);\n" +
